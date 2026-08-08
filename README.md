@@ -41,3 +41,10 @@ py manage.py collectstatic --noinput
 
 SQLite is configured for simplicity and school-project deployments. For a high-traffic deployment, swap `DATABASES` in `oop_portal/settings.py` for MySQL or PostgreSQL.
 
+### PythonAnywhere
+
+1. Push this folder to GitHub, then clone it in a PythonAnywhere Bash console.
+2. Create a Python 3.11 virtual environment and run `pip install -r requirements.txt`.
+3. Run `python manage.py migrate`, `python manage.py seed_portal`, and `python manage.py collectstatic --noinput`.
+4. Create a **Manual Configuration** web app, set its virtualenv, and configure `/static/` to point to the `staticfiles` folder.
+5. Copy and customize `pythonanywhere_wsgi.py.example` into the WSGI file linked on the PythonAnywhere Web tab, then reload the app.

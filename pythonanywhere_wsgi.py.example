@@ -1,0 +1,15 @@
+# Paste this into the WSGI configuration file in PythonAnywhere's Web tab.
+import os
+import sys
+
+path = "/home/YOUR-PYTHONANYWHERE-USERNAME/student-portal"
+if path not in sys.path:
+    sys.path.insert(0, path)
+
+os.environ["DJANGO_SETTINGS_MODULE"] = "oop_portal.settings"
+os.environ["SECRET_KEY"] = "replace-with-a-long-random-secret"
+os.environ["DEBUG"] = "False"
+os.environ["ALLOWED_HOSTS"] = "YOUR-PYTHONANYWHERE-USERNAME.pythonanywhere.com"
+
+from django.core.wsgi import get_wsgi_application
+application = get_wsgi_application()
