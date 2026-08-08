@@ -1,0 +1,1 @@
+.prereg-course .prereg-schedule{display:inline-flex;margin-top:8px;padding:5px 8px;border-radius:4px;background:#eef5f6;color:#28525d;font-size:12px;font-weight:700}.prereg-course:has(input:checked) .prereg-schedule{background:#fff0f0;color:#b71922}

@@ -49,18 +49,31 @@ def register(request):
 
 @login_required
 def dashboard(request):
+    if hasattr(request.user, "teacher_profile"):
+        return redirect("teacher_grades")
     profile = getattr(request.user, "student_profile", None)
     enrollments = profile.enrollments.select_related("course") if profile else []
     assessments = profile.assessments.all() if profile else []
     total_units = sum(item.course.units for item in enrollments)
     outstanding = sum((item.amount for item in assessments if not item.paid), Decimal("0.00"))
+    graded_enrollments = []
+    for item in enrollments:
+        try:
+            graded_enrollments.append((Decimal(item.grade.strip()), item.course.units))
+        except (AttributeError, ValueError, ArithmeticError):
+            continue
+    gpa = None
+    if graded_enrollments:
+        weighted_total = sum(grade * units for grade, units in graded_enrollments)
+        graded_units = sum(units for _, units in graded_enrollments)
+        gpa = weighted_total / graded_units
     context = {
         "profile": profile,
         "enrollments": enrollments,
         "assessment_count": len(assessments),
         "total_units": total_units,
         "outstanding": outstanding,
-        "gpa": "1.75" if enrollments else "—",
+        "gpa": gpa,
     }
     return render(request, "portal/dashboard.html", context)
 
@@ -80,7 +93,10 @@ def records(request):
 @login_required
 def assessments(request):
     profile = getattr(request.user, "student_profile", None)
-    return render(request, "portal/assessments.html", {"profile": profile, "assessments": profile.assessments.all() if profile else []})
+    assessment_list = profile.assessments.all() if profile else []
+    total_assessed = sum((item.amount for item in assessment_list), Decimal("0.00"))
+    total_balance = sum((item.amount for item in assessment_list if not item.paid), Decimal("0.00"))
+    return render(request, "portal/assessments.html", {"profile": profile, "assessments": assessment_list, "total_assessed": total_assessed, "total_balance": total_balance})
 
 
 @login_required
@@ -191,3 +207,36 @@ def update_survey(request):
             messages.success(request, "Your survey has been submitted." if created else "Your survey response has been updated.")
             return redirect("update_survey")
     return render(request, "portal/update_survey.html", {"profile": profile, "survey": survey})
+
+
+@login_required
+def teacher_grades(request):
+    teacher = getattr(request.user, "teacher_profile", None)
+    if not teacher:
+        messages.error(request, "This page is available to teacher accounts only.")
+        return redirect("dashboard")
+    enrollments = Enrollment.objects.filter(course__teacher=teacher).select_related("student__user", "course")
+    if request.method == "POST":
+        enrollment = get_object_or_404(enrollments, pk=request.POST.get("enrollment_id"))
+        grade_value = request.POST.get("grade", "").strip()
+        if grade_value.upper() == "INC":
+            enrollment.grade = "INC"
+            enrollment.save(update_fields=["grade"])
+            messages.success(request, f"Grade for {enrollment.student.user.get_full_name() or enrollment.student.student_id} has been saved.")
+        else:
+            try:
+                numeric_grade = Decimal(grade_value)
+                if not Decimal("1.00") <= numeric_grade <= Decimal("5.00"):
+                    raise ValueError
+            except (ArithmeticError, ValueError):
+                messages.error(request, "Enter a numeric grade from 1.00 to 5.00, or INC.")
+            else:
+                enrollment.grade = f"{numeric_grade:.2f}"
+                enrollment.save(update_fields=["grade"])
+                messages.success(request, f"Grade for {enrollment.student.user.get_full_name() or enrollment.student.student_id} has been saved.")
+        return redirect("teacher_grades")
+    try:
+        edit_id = int(request.GET.get("edit", ""))
+    except ValueError:
+        edit_id = None
+    return render(request, "portal/teacher_grades.html", {"teacher": teacher, "enrollments": enrollments, "edit_id": edit_id})

@@ -14,11 +14,21 @@ class StudentProfile(models.Model):
         return f"{self.student_id} — {self.user.get_full_name() or self.user.username}"
 
 
+class TeacherProfile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="teacher_profile")
+    employee_id = models.CharField(max_length=30, unique=True)
+    department = models.CharField(max_length=100, default="College of Computing")
+
+    def __str__(self):
+        return f"{self.employee_id} — {self.user.get_full_name() or self.user.username}"
+
+
 class Course(models.Model):
     code = models.CharField(max_length=20, unique=True)
     title = models.CharField(max_length=160)
     units = models.PositiveSmallIntegerField(default=3)
     instructor = models.CharField(max_length=100, blank=True)
+    teacher = models.ForeignKey(TeacherProfile, null=True, blank=True, on_delete=models.SET_NULL, related_name="courses")
     schedule = models.CharField(max_length=120, blank=True, help_text="Example: Mon / Wed · 9:00–10:30 AM")
 
     def __str__(self):

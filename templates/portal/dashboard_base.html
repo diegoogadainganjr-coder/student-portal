@@ -24,7 +24,7 @@
       <button class="menu-mark" type="button" aria-label="Open navigation" aria-expanded="false" data-menu-toggle>☰</button>
       <div class="term"><span class="eyebrow accent">CURRENT TERM</span><strong>{{ profile.school_year|default:'OOP Final Project' }} · {{ profile.semester|default:'Administration' }}</strong></div>
       <div class="profile-menu">
-        <button class="profile-pill" type="button" aria-expanded="false" data-profile-toggle><div class="avatar small">{{ request.user.first_name|default:request.user.username|first|upper }}</div><span>{{ request.user.first_name|default:request.user.username }}</span><b>⌄</b></button>
+        <button class="profile-pill" type="button" aria-label="Open profile menu" aria-expanded="false" data-profile-toggle><div class="avatar small">{{ request.user.first_name|default:request.user.username|first|upper }}</div><span>{{ request.user.first_name|default:request.user.username }}</span></button>
         <div class="profile-dropdown" data-profile-dropdown>
           <div class="profile-drop-head"><div class="avatar">{{ request.user.first_name|default:request.user.username|first|upper }}</div><div><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ profile.student_id|default:request.user.email }}</small></div></div>
           <a href="{% url 'profile' %}"><span>◉</span> Account settings</a>

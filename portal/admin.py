@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Assessment, Course, Enrollment, FreeHigherEducationRecord, PaymentOrder, StudentProfile, StudentSurvey
+from .models import Assessment, Course, Enrollment, FreeHigherEducationRecord, PaymentOrder, StudentProfile, StudentSurvey, TeacherProfile
 
 @admin.register(StudentProfile)
 class StudentProfileAdmin(admin.ModelAdmin):
@@ -8,7 +8,7 @@ class StudentProfileAdmin(admin.ModelAdmin):
 
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
-    list_display = ("code", "title", "units", "instructor")
+    list_display = ("code", "title", "units", "instructor", "teacher")
     search_fields = ("code", "title")
 
 @admin.register(Enrollment)
@@ -24,5 +24,6 @@ admin.site.register(Assessment)
 admin.site.register(FreeHigherEducationRecord)
 admin.site.register(PaymentOrder)
 admin.site.register(StudentSurvey)
+admin.site.register(TeacherProfile)
 admin.site.site_header = "OOP Final Project Administration"
 admin.site.site_title = "OOP Portal Admin"

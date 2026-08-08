@@ -16,6 +16,7 @@ urlpatterns = [
     path("free-education/form/<int:record_id>/", views.fhe_form, name="fhe_form"),
     path("payment-order/", views.payment_order, name="payment_order"),
     path("update-survey/", views.update_survey, name="update_survey"),
+    path("teacher/grades/", views.teacher_grades, name="teacher_grades"),
     path("change-password/", PasswordChangeView.as_view(template_name="portal/change_password.html", success_url="/change-password/done/"), name="password_change"),
     path("change-password/done/", PasswordChangeDoneView.as_view(template_name="portal/password_change_done.html"), name="password_change_done"),
 ]
