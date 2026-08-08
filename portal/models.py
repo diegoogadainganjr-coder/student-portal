@@ -19,16 +19,21 @@ class Course(models.Model):
     title = models.CharField(max_length=160)
     units = models.PositiveSmallIntegerField(default=3)
     instructor = models.CharField(max_length=100, blank=True)
+    schedule = models.CharField(max_length=120, blank=True, help_text="Example: Mon / Wed · 9:00–10:30 AM")
 
     def __str__(self):
         return f"{self.code} — {self.title}"
 
 
 class Enrollment(models.Model):
+    PROCESSING = "processing"
+    OFFICIAL = "official"
+    STATUS_CHOICES = [(PROCESSING, "Processing"), (OFFICIAL, "Official")]
     student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="enrollments")
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
     schedule = models.CharField(max_length=120, blank=True)
     grade = models.CharField(max_length=10, blank=True)
+    status = models.CharField(max_length=15, choices=STATUS_CHOICES, default=OFFICIAL)
 
     class Meta:
         unique_together = ("student", "course")

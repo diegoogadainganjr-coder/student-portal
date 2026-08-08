@@ -1,11 +1,31 @@
 from decimal import Decimal
+from datetime import datetime
+import re
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.shortcuts import get_object_or_404, redirect, render
 from .forms import PortalLoginForm, RegistrationForm
-from .models import FreeHigherEducationRecord, PaymentOrder, StudentSurvey
+from .models import Course, Enrollment, FreeHigherEducationRecord, PaymentOrder, StudentSurvey
+
+
+def schedules_conflict(first, second):
+    """Return True only when two day/time schedules overlap."""
+    if not first or not second or "announced" in first.lower() or "announced" in second.lower():
+        return False
+    day_pattern = r"Mon|Tue|Wed|Thu|Fri|Sat|Sun"
+    first_days, second_days = set(re.findall(day_pattern, first)), set(re.findall(day_pattern, second))
+    time_pattern = r"(\d{1,2}:\d{2})\s*[–-]\s*(\d{1,2}:\d{2})\s*(AM|PM)"
+    first_match, second_match = re.search(time_pattern, first, re.I), re.search(time_pattern, second, re.I)
+    if not first_days.intersection(second_days) or not first_match or not second_match:
+        return False
+    def bounds(match):
+        start, end, meridiem = match.groups()
+        return (datetime.strptime(f"{start} {meridiem.upper()}", "%I:%M %p").time(), datetime.strptime(f"{end} {meridiem.upper()}", "%I:%M %p").time())
+    first_start, first_end = bounds(first_match)
+    second_start, second_end = bounds(second_match)
+    return first_start < second_end and second_start < first_end
 
 
 class PortalLoginView(LoginView):
@@ -78,8 +98,31 @@ def profile(request):
 @login_required
 def preregistration(request):
     profile = getattr(request.user, "student_profile", None)
-    enrolled = profile and profile.enrollments.exists()
-    return render(request, "portal/preregistration.html", {"profile": profile, "enrolled": enrolled})
+    if not profile:
+        messages.error(request, "Pre-registration is available for student accounts only.")
+        return redirect("dashboard")
+    enrolled = profile.enrollments.exists()
+    available_courses = Course.objects.exclude(enrollment__student=profile).distinct()
+    if request.method == "POST" and not enrolled:
+        selected_ids = request.POST.getlist("courses")
+        selected_courses = available_courses.filter(id__in=selected_ids)
+        if not selected_courses.exists():
+            messages.error(request, "Select at least one subject to continue.")
+        else:
+            conflicting_pairs = []
+            selected_list = list(selected_courses)
+            for index, course in enumerate(selected_list):
+                for other in selected_list[index + 1:]:
+                    if schedules_conflict(course.schedule, other.schedule):
+                        conflicting_pairs.append(f"{course.code} and {other.code}")
+            if conflicting_pairs:
+                messages.error(request, "Schedule conflict detected: " + ", ".join(conflicting_pairs) + ". Choose subjects with different meeting times.")
+                return render(request, "portal/preregistration.html", {"profile": profile, "enrolled": False, "available_courses": available_courses})
+            for course in selected_courses:
+                Enrollment.objects.get_or_create(student=profile, course=course, defaults={"schedule": course.schedule or "Schedule to be announced", "status": Enrollment.PROCESSING})
+            messages.success(request, f"Pre-registration submitted: {selected_courses.count()} subject(s) are now Processing. Your adviser will mark them Official after review.")
+            return redirect("courses")
+    return render(request, "portal/preregistration.html", {"profile": profile, "enrolled": enrolled, "available_courses": available_courses})
 
 
 @login_required

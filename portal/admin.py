@@ -11,7 +11,15 @@ class CourseAdmin(admin.ModelAdmin):
     list_display = ("code", "title", "units", "instructor")
     search_fields = ("code", "title")
 
-admin.site.register(Enrollment)
+@admin.register(Enrollment)
+class EnrollmentAdmin(admin.ModelAdmin):
+    list_display = ("student", "course", "schedule", "status")
+    list_filter = ("status",)
+    actions = ("mark_official",)
+
+    @admin.action(description="Mark selected enrollments as Official")
+    def mark_official(self, request, queryset):
+        queryset.update(status=Enrollment.OFFICIAL)
 admin.site.register(Assessment)
 admin.site.register(FreeHigherEducationRecord)
 admin.site.register(PaymentOrder)

@@ -22,8 +22,8 @@ class Command(BaseCommand):
             ("WEB 210", "Web Systems and Technologies", 3, "Mon / Wed · 1:00–2:30 PM", "Prof. Lim"),
         ]
         for code, title, units, schedule, instructor in items:
-            course, _ = Course.objects.get_or_create(code=code, defaults={"title": title, "units": units, "instructor": instructor})
-            Enrollment.objects.get_or_create(student=profile, course=course, defaults={"schedule": schedule, "grade": "1.75"})
+            course, _ = Course.objects.update_or_create(code=code, defaults={"title": title, "units": units, "instructor": instructor, "schedule": schedule})
+            Enrollment.objects.get_or_create(student=profile, course=course, defaults={"schedule": schedule, "grade": "1.75", "status": Enrollment.OFFICIAL})
         Assessment.objects.get_or_create(student=profile, description="Tuition Fee — First Semester", defaults={"amount": "12500.00", "due_date": date(2026, 9, 15)})
         FreeHigherEducationRecord.objects.get_or_create(student=profile, school_year=profile.school_year, semester=profile.semester, defaults={"option_selected": FreeHigherEducationRecord.FREE_EDUCATION})
         self.stdout.write(self.style.SUCCESS("Portal ready. Admin: admin / Admin@12345 | Student: 2026-0001 / Student@123"))
