@@ -1,0 +1,41 @@
+{% extends 'portal/base.html' %}
+{% load static %}
+{% block content %}
+<div class="portal-shell">
+  <div class="sidebar-backdrop" data-menu-close></div>
+  <aside class="sidebar" id="sidebar">
+    <a class="sidebar-logo" href="{% url 'dashboard' %}"><span class="brand-mark">⌘</span><span>OOP<span class="logo-muted">.portal</span></span></a>
+    <div class="student-mini"><div class="avatar">{{ request.user.first_name|default:request.user.username|first|upper }}</div><div><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ profile.student_id|default:'Administrator' }}</small></div></div>
+    <nav>
+      <a class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><span>▣</span> <em>Dashboard</em></a>
+      <a class="{% if request.resolver_match.url_name == 'free_education' %}active{% endif %}" href="{% url 'free_education' %}"><span>♜</span> <em>Free Education</em></a>
+      <a class="{% if request.resolver_match.url_name == 'preregistration' %}active{% endif %}" href="{% url 'preregistration' %}"><span>○</span> <em>Pre Registration</em><b class="new-badge">New</b></a>
+      <a class="{% if request.resolver_match.url_name == 'courses' %}active{% endif %}" href="{% url 'courses' %}"><span>▤</span> <em>Subjects Enrolled</em></a>
+      <a class="{% if request.resolver_match.url_name == 'records' %}active{% endif %}" href="{% url 'records' %}"><span>☷</span> <em>Grades</em></a>
+      <a class="{% if request.resolver_match.url_name == 'assessments' %}active{% endif %}" href="{% url 'assessments' %}"><span>▧</span> <em>Assessment</em></a>
+      <a href="{% url 'assessments' %}"><span>▣</span> <em>Ledger</em></a>
+      <a class="{% if request.resolver_match.url_name == 'payment_order' %}active{% endif %}" href="{% url 'payment_order' %}"><span>🛒</span> <em>Payment Order</em><b class="new-badge">New</b></a>
+      <a class="{% if request.resolver_match.url_name == 'update_survey' %}active{% endif %}" href="{% url 'update_survey' %}"><span>⟳</span> <em>Update Survey</em><b class="new-badge">New</b></a>
+      {% if request.user.is_staff %}<a href="/admin/"><span>⚙</span> Administration</a>{% endif %}
+    </nav>
+  </aside>
+  <main class="portal-main">
+    <header class="topbar">
+      <button class="menu-mark" type="button" aria-label="Open navigation" aria-expanded="false" data-menu-toggle>☰</button>
+      <div class="term"><span class="eyebrow accent">CURRENT TERM</span><strong>{{ profile.school_year|default:'OOP Final Project' }} · {{ profile.semester|default:'Administration' }}</strong></div>
+      <div class="profile-menu">
+        <button class="profile-pill" type="button" aria-expanded="false" data-profile-toggle><div class="avatar small">{{ request.user.first_name|default:request.user.username|first|upper }}</div><span>{{ request.user.first_name|default:request.user.username }}</span><b>⌄</b></button>
+        <div class="profile-dropdown" data-profile-dropdown>
+          <div class="profile-drop-head"><div class="avatar">{{ request.user.first_name|default:request.user.username|first|upper }}</div><div><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ profile.student_id|default:request.user.email }}</small></div></div>
+          <a href="{% url 'profile' %}"><span>◉</span> Account settings</a>
+          <a href="{% url 'password_change' %}"><span>⚿</span> Change password</a>
+          {% if request.user.is_staff %}<a href="/admin/"><span>⚙</span> Administration</a>{% endif %}
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit"><span>→</span> Log out</button></form>
+        </div>
+      </div>
+    </header>
+    <div class="page-content">{% if messages %}{% for message in messages %}<div class="notice">{{ message }}</div>{% endfor %}{% endif %}{% block portal_content %}{% endblock %}</div>
+  </main>
+</div>
+<script src="{% static 'portal/js/portal.js' %}"></script>
+{% endblock %}

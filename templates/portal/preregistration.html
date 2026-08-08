@@ -1,0 +1,6 @@
+{% extends 'portal/dashboard_base.html' %}
+{% block title %}Pre-Registration · OOP Final Project{% endblock %}
+{% block portal_content %}
+<section class="legacy-page-heading"><h1>Pre-Registration</h1><p>SY: {{ profile.school_year|default:'2026–2027' }} SEM: {{ profile.semester|default:'1st Semester' }}</p></section>
+<section class="legacy-panel"><div class="legacy-panel-title">☷ &nbsp; Pre-Registration</div><div class="legacy-panel-body"><h2>PRE-REGISTRATION</h2>{% if enrolled %}<div class="pre-registration-alert">You already have subject/s enrolled. Pre-registration is no longer applicable. Please contact your academic adviser for other concern.</div>{% else %}<div class="pre-registration-alert success">You may now proceed with pre-registration.</div>{% endif %}</div></section>
+{% endblock %}
