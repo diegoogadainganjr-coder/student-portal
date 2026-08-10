@@ -19,9 +19,16 @@
   <link rel="stylesheet" href="{% static 'portal/css/teacher.css' %}">
   <link rel="stylesheet" href="{% static 'portal/css/teacher-edit.css' %}">
   <link rel="stylesheet" href="{% static 'portal/css/grades-inc.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/css/independent-scroll.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/css/motion.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/css/modern-features.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/css/modern-refresh.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/css/password-controls.css' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
 </head>
-<body>{% block content %}{% endblock %}</body>
+<body>{% block content %}{% endblock %}<script defer src="{% static 'portal/js/password-toggle.js' %}"></script>
+</body>
 </html>

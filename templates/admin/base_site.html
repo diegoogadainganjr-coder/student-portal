@@ -1,0 +1,6 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'portal/css/admin-theme.css' %}">{% endblock %}
+{% block title %}OOP Portal Administration{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}"><span class="admin-mark">?</span><span><strong>OOP.portal</strong><small>ADMINISTRATION</small></span></a></div>{% endblock %}
+{% block nav-global %}<a class="admin-portal-link" href="{% url 'dashboard' %}">Student portal</a>{% endblock %}

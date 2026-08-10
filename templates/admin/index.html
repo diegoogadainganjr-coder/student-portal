@@ -1,0 +1,46 @@
+{% extends "admin/base_site.html" %}
+{% load i18n log %}
+{% block nav-sidebar %}{% endblock %}
+{% block content %}
+{% get_admin_log 8 as admin_log for_user user %}
+<div class="admin-dashboard-shell">
+  <aside class="admin-sidebar">
+    <a class="admin-sidebar-home" href="{% url 'admin:index' %}"><span>?</span> Overview</a>
+    <p class="admin-sidebar-label">Management</p>
+    {% for app in app_list %}
+      <section class="admin-sidebar-group">
+        <p>{{ app.name }}</p>
+        {% for model in app.models %}
+          {% if model.admin_url %}<a href="{{ model.admin_url }}">{{ model.name }}</a>{% else %}<span>{{ model.name }}</span>{% endif %}
+        {% endfor %}
+      </section>
+    {% empty %}
+      <p class="admin-sidebar-empty">No administration sections are available.</p>
+    {% endfor %}
+    <a class="admin-sidebar-portal" href="{% url 'dashboard' %}">? Back to student portal</a>
+  </aside>
+  <main class="admin-workspace">
+    <section class="admin-welcome">
+      <div><span>ADMINISTRATION</span><h1>Site administration</h1><p>Manage portal records, student data, and account access from one place.</p></div>
+      <a href="{% url 'dashboard' %}">Open student portal ?</a>
+    </section>
+    <section class="admin-model-grid" aria-label="Management shortcuts">
+      {% for app in app_list %}
+        {% for model in app.models %}
+          <article class="admin-model-card">
+            <div><small>{{ app.name }}</small><h2>{% if model.admin_url %}<a href="{{ model.admin_url }}">{{ model.name }}</a>{% else %}{{ model.name }}{% endif %}</h2></div>
+            <div class="admin-model-actions">
+              {% if model.add_url %}<a class="admin-add" href="{{ model.add_url }}">Add</a>{% endif %}
+              {% if model.admin_url %}<a href="{{ model.admin_url }}">Manage ?</a>{% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      {% endfor %}
+    </section>
+    <section class="admin-recent-card">
+      <div class="admin-recent-heading"><div><span>ACTIVITY</span><h2>Recent actions</h2></div></div>
+      {% if admin_log %}<ol class="admin-recent-list">{% for entry in admin_log %}<li><span class="admin-action-dot"></span><div><strong>{% if entry.get_admin_url %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% else %}{{ entry.object_repr }}{% endif %}</strong><small>{{ entry.get_change_message }} ? {{ entry.action_time|date:"M d, Y ? H:i" }}</small></div></li>{% endfor %}</ol>{% else %}<p class="admin-no-actions">No recent activity yet.</p>{% endif %}
+    </section>
+  </main>
+</div>
+{% endblock %}

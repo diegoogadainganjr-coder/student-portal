@@ -1,12 +1,16 @@
 from decimal import Decimal
 from datetime import datetime
 import re
+import secrets
+import time
+from django.core.mail import send_mail
+from django.db import IntegrityError
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.shortcuts import get_object_or_404, redirect, render
-from .forms import PortalLoginForm, RegistrationForm
+from .forms import PortalLoginForm, RegistrationForm, VerificationCodeForm
 from .models import Course, Enrollment, FreeHigherEducationRecord, PaymentOrder, StudentSurvey
 
 
@@ -34,17 +38,96 @@ class PortalLoginView(LoginView):
     redirect_authenticated_user = True
 
 
+def _send_verification_code(request, pending):
+    code = f"{secrets.randbelow(900000) + 100000}"
+    pending.update({"code": code, "expires_at": int(time.time()) + 15 * 60, "attempts": 0})
+    request.session["pending_registration"] = pending
+    request.session.modified = True
+    send_mail(
+        "Verify your OOP Portal email",
+        f"Your verification code is: {code}\n\nThis code expires in 15 minutes. If you did not start this registration, you can ignore this email.",
+        None,
+        [pending["email"]],
+        fail_silently=False,
+    )
+
+
 def register(request):
     if request.method == "POST":
         form = RegistrationForm(request.POST)
         if form.is_valid():
-            user = form.save()
-            login(request, user)
-            messages.success(request, "Your student account is ready.")
-            return redirect("dashboard")
+            pending = {
+                "student_id": form.cleaned_data["student_id"],
+                "first_name": form.cleaned_data["first_name"],
+                "last_name": form.cleaned_data["last_name"],
+                "email": form.cleaned_data["email"],
+                "password": form.cleaned_data["password1"],
+            }
+            try:
+                _send_verification_code(request, pending)
+            except Exception:
+                messages.error(request, "We could not send the verification email. Please check the email setup and try again.")
+            else:
+                messages.info(request, "We sent a 6-digit verification code to your email address.")
+                return redirect("verify_email")
     else:
         form = RegistrationForm()
     return render(request, "portal/register.html", {"form": form})
+
+
+def verify_email(request):
+    pending = request.session.get("pending_registration")
+    if not pending:
+        messages.info(request, "Start by creating your account.")
+        return redirect("register")
+    if request.method == "POST":
+        form = VerificationCodeForm(request.POST)
+        if form.is_valid():
+            if int(time.time()) > pending.get("expires_at", 0):
+                messages.error(request, "That code has expired. Request a new one below.")
+            elif pending.get("attempts", 0) >= 5:
+                request.session.pop("pending_registration", None)
+                messages.error(request, "Too many attempts. Please register again.")
+                return redirect("register")
+            elif not secrets.compare_digest(form.cleaned_data["code"], pending.get("code", "")):
+                pending["attempts"] = pending.get("attempts", 0) + 1
+                request.session["pending_registration"] = pending
+                messages.error(request, "That verification code is incorrect.")
+            else:
+                from django.contrib.auth.models import User
+                from .models import StudentProfile
+                try:
+                    user = User.objects.create_user(
+                        username=pending["student_id"], email=pending["email"], password=pending["password"],
+                        first_name=pending["first_name"], last_name=pending["last_name"],
+                    )
+                    StudentProfile.objects.create(user=user, student_id=user.username)
+                except IntegrityError:
+                    messages.error(request, "That student ID or email is already registered. Please create your account again.")
+                    request.session.pop("pending_registration", None)
+                    return redirect("register")
+                request.session.pop("pending_registration", None)
+                login(request, user)
+                messages.success(request, "Your email has been verified and your account is ready.")
+                return redirect("dashboard")
+    else:
+        form = VerificationCodeForm()
+    return render(request, "portal/verify_email.html", {"form": form, "email": pending["email"]})
+
+
+def resend_verification(request):
+    if request.method != "POST":
+        return redirect("verify_email")
+    pending = request.session.get("pending_registration")
+    if not pending:
+        return redirect("register")
+    try:
+        _send_verification_code(request, pending)
+    except Exception:
+        messages.error(request, "We could not send another email. Please try again later.")
+    else:
+        messages.success(request, "A new verification code has been sent.")
+    return redirect("verify_email")
 
 
 @login_required

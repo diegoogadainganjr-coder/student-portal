@@ -24,15 +24,24 @@ class RegistrationForm(UserCreationForm):
             raise forms.ValidationError("This Student ID is already registered.")
         return value
 
-    def save(self, commit=True):
-        user = super().save(commit=False)
-        user.username = self.cleaned_data["student_id"]
-        user.first_name = self.cleaned_data["first_name"]
-        user.last_name = self.cleaned_data["last_name"]
-        user.email = self.cleaned_data["email"]
-        if commit:
-            user.save()
-            from .models import StudentProfile
-            StudentProfile.objects.create(user=user, student_id=user.username)
-        return user
+    def clean_email(self):
+        value = self.cleaned_data["email"].lower().strip()
+        if User.objects.filter(email__iexact=value).exists():
+            raise forms.ValidationError("This email address is already registered.")
+        return value
+
+
+class VerificationCodeForm(forms.Form):
+    code = forms.CharField(
+        label="Verification code",
+        min_length=6,
+        max_length=6,
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "one-time-code", "placeholder": "000000"}),
+    )
+
+    def clean_code(self):
+        value = self.cleaned_data["code"].strip()
+        if not value.isdigit() or len(value) != 6:
+            raise forms.ValidationError("Enter the 6-digit code from your email.")
+        return value
 
